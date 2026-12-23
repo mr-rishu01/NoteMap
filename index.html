@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="NoteMap — Free YouTube to Study Handbook, Mind Map, Flashcards, Quiz & A4 PDF Generator. No login, no paywall, no watermark." />
+  <title>NoteMap — Free YouTube to Revision Handbook &amp; Mind Map</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%232563EB'/%3E%3Cpath d='M9 10.5C9 9.67 9.67 9 10.5 9H16c1.66 0 3 1.34 3 3v15c0-1.1-.9-2-2-2H10.5C9.67 25 9 24.33 9 23.5v-13z' fill='white' fill-opacity='.95'/%3E%3Cpath d='M27 10.5c0-.83-.67-1.5-1.5-1.5H20c-1.66 0-3 1.34-3 3v15c0-1.1.9-2 2-2h6.5c.83 0 1.5-.67 1.5-1.5v-13z' fill='%23BFDBFE'/%3E%3Ccircle cx='22.5' cy='15' r='1.7' fill='%231E3A8A'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/print.css" media="print" />
+</head>
+<body>
+  <!-- Sticky Navigation Bar -->
+  <header class="topbar no-print" role="banner">
+    <div class="topbar-inner">
+      <button type="button" class="brand" id="brandHomeBtn" aria-label="NoteMap Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4.5A2.5 2.5 0 0 0 2 19.5v-14Z" fill="currentColor" opacity="0.95"/>
+            <path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5.5a2.5 2.5 0 0 1 2.5 2.5v-14Z" fill="currentColor" opacity="0.55"/>
+            <circle cx="17" cy="9" r="1.5" fill="#fff"/>
+          </svg>
+        </span>
+        <span class="brand-text">Note<span>Map</span></span>
+        <span class="brand-pill">100% Free</span>
+      </button>
+
+      <nav class="topbar-actions" aria-label="Primary actions">
+        <button type="button" class="nav-btn" id="openLibraryBtn" title="Saved Handbooks Library">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          <span>Library</span>
+          <span class="badge-count" id="libraryCount">0</span>
+        </button>
+
+        <button type="button" class="nav-btn" id="openSettingsBtn" title="AI Provider &amp; Free API Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          <span class="engine-status-dot" id="engineStatusDot"></span>
+          <span>AI Settings</span>
+        </button>
+
+        <button type="button" class="nav-btn icon-only" id="themeCycleBtn" title="Switch Reading Theme (Light / Paper / Dark)" aria-label="Switch Reading Theme">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+
+        <button type="button" class="nav-btn nav-btn-primary hidden" id="newNoteBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>New Video</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-shell">
+    <!-- ==================== LANDING / GENERATOR VIEW ==================== -->
+    <section id="generatorView" class="generator-view no-print">
+      <div class="hero">
+        <div class="hero-eyebrow">
+          <span class="dot-live"></span>
+          <span>No login • No paywall • No watermark • Unlimited A4 PDFs</span>
+        </div>
+        <h1 class="hero-title">
+          Turn Any YouTube Lecture into a
+          <span class="gradient-text">Revision Handbook &amp; Mind Map</span>
+        </h1>
+        <p class="hero-subtitle">
+          Paste a YouTube class link or drop a transcript to build structured, two-column textbook notes with worked examples, formulas, English/Hindi support, flashcards, MCQs, and print-perfect A4 PDF export.
+        </p>
+      </div>
+
+      <!-- Main Generator Card -->
+      <div class="generator-card">
+        <!-- Backend Detection Banner -->
+        <div class="status-strip" id="backendStatusStrip">
+          <span class="status-badge" id="backendModeBadge">Checking backend…</span>
+          <span class="status-engine" id="activeEngineBadge">Engine: Smart Local Mode (Free, no key)</span>
+        </div>
+
+        <!-- URL Input Row -->
+        <div class="input-group">
+          <label for="youtubeUrlInput" class="input-label">YouTube Video URL</label>
+          <div class="url-bar">
+            <span class="url-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="#EF4444"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>
+            </span>
+            <input
+              type="url"
+              id="youtubeUrlInput"
+              class="url-input"
+              placeholder="https://www.youtube.com/watch?v=...  or  https://youtu.be/..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" class="btn-ghost btn-sm" id="pasteUrlBtn" title="Paste from clipboard">Paste</button>
+            <button type="button" class="btn-ghost btn-sm hidden" id="clearUrlBtn" title="Clear">Clear</button>
+          </div>
+          <p class="input-hint" id="urlHint">Supports standard videos, shorts, live lectures, and <code>youtu.be</code> links. Or skip URL and paste/upload a transcript below.</p>
+        </div>
+
+        <!-- Live Video Preview -->
+        <div class="video-preview hidden" id="videoPreviewCard">
+          <img id="previewThumb" src="" alt="Video thumbnail" class="preview-thumb" />
+          <div class="preview-meta">
+            <span class="preview-chip">YouTube Detected</span>
+            <h3 id="previewTitle">Fetching video details…</h3>
+            <p id="previewAuthor">ID: —</p>
+          </div>
+          <button type="button" class="btn-secondary btn-sm" id="fetchTranscriptBtn">
+            Fetch Captions
+          </button>
+        </div>
+
+        <!-- Generation Options Grid -->
+        <div class="options-grid">
+          <div class="option-field">
+            <label for="outputLangSelect">Notes Language</label>
+            <select id="outputLangSelect" class="select-input">
+              <option value="en">English (Crisp Academic)</option>
+              <option value="hi">Hindi (हिन्दी — देवनागरी)</option>
+              <option value="hinglish">Hinglish (Roman Hindi)</option>
+              <option value="bilingual">Bilingual (English + Hindi)</option>
+            </select>
+          </div>
+
+          <div class="option-field">
+            <label for="depthSelect">Handbook Depth</label>
+            <select id="depthSelect" class="select-input">
+              <option value="quick">Quick Revision Sheet</option>
+              <option value="handbook" selected>Full Textbook Handbook</option>
+              <option value="deep">Deep Exam Prep (+ More MCQs)</option>
+            </select>
+          </div>
+
+          <div class="option-field">
+            <label for="subjectSelect">Subject Style</label>
+            <select id="subjectSelect" class="select-input">
+              <option value="general">General / Competitive Exams</option>
+              <option value="math">Math &amp; Quantitative Aptitude</option>
+              <option value="science">Science (Physics / Chem / Bio)</option>
+              <option value="cs">Programming &amp; Computer Science</option>
+              <option value="humanities">History / Polity / Theory</option>
+            </select>
+          </div>
+
+          <div class="option-field">
+            <label for="engineSelect">AI Engine</label>
+            <select id="engineSelect" class="select-input">
+              <option value="local">Smart Local Mode (Free, No Key)</option>
+              <option value="server">Server Proxy (Owner Netlify Key)</option>
+              <option value="gemini">Google Gemini (Free AI Studio Key)</option>
+              <option value="groq">Groq Ultra-Fast (Free Key)</option>
+              <option value="openrouter">OpenRouter / Free Models</option>
+              <option value="custom">Custom OpenAI / Ollama Local</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Expandable Transcript Input / File Drop -->
+        <div class="transcript-drawer">
+          <div class="transcript-drawer-head">
+            <button type="button" class="drawer-toggle" id="toggleTranscriptBox" aria-expanded="false">
+              <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+              <span>Paste Transcript or Upload <code>.srt</code> / <code>.vtt</code> / <code>.txt</code></span>
+              <span class="transcript-stat hidden" id="transcriptStatPill">0 words</span>
+            </button>
+            <label class="file-upload-btn" for="transcriptFileInput">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Upload File
+            </label>
+            <input type="file" id="transcriptFileInput" accept=".txt,.srt,.vtt,.md,.json" class="sr-only" />
+          </div>
+
+          <div class="transcript-drawer-body hidden" id="transcriptDrawerBody">
+            <div class="drop-zone" id="transcriptDropZone">
+              <textarea
+                id="transcriptTextarea"
+                class="transcript-textarea"
+                rows="7"
+                placeholder="Optional if auto-fetch works — OR paste YouTube transcript / captions here (timestamps like 02:15 or SRT/VTT format supported). You can also drag &amp; drop a .srt, .vtt, or .txt file directly here."
+              ></textarea>
+              <div class="helper-row">
+                <span class="helper-tip">Tip: On YouTube, click <strong>…more → Show transcript</strong>, select &amp; copy, then paste here for 100% accuracy even on static hosting.</span>
+                <button type="button" class="btn-link" id="clearTranscriptBtn">Clear text</button>
+              </div>
+            </div>
+            <div class="title-override-row">
+              <input type="text" id="customTitleInput" class="text-input" placeholder="Custom handbook title (optional)" />
+              <input type="text" id="customAuthorInput" class="text-input" placeholder="Channel / Instructor (optional)" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Action -->
+        <div class="generate-cta-row">
+          <button type="button" class="btn-generate" id="generateBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8-4.9-3.6h6.1z"/></svg>
+            <span>Generate Revision Handbook</span>
+          </button>
+          <button type="button" class="btn-secondary" id="quickConfigureKeyBtn">
+            Use Free Gemini / Groq Key
+          </button>
+        </div>
+
+        <!-- Progress Panel -->
+        <div class="progress-panel hidden" id="progressPanel" role="status" aria-live="polite">
+          <div class="progress-spinner" aria-hidden="true"></div>
+          <div class="progress-copy">
+            <strong id="progressTitle">Preparing lecture…</strong>
+            <span id="progressDetail">Extracting structure, definitions, formulas, and worked examples</span>
+          </div>
+          <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="progressBarFill"></div>
+          </div>
+        </div>
+
+        <!-- Inline Error / Help Alert -->
+        <div class="alert-box hidden" id="generatorAlert" role="alert"></div>
+      </div>
+
+      <!-- Sample Lectures Quick Try -->
+      <div class="samples-section">
+        <p class="samples-label">Try instantly with a sample lecture (no API key needed):</p>
+        <div class="samples-grid">
+          <button type="button" class="sample-card" data-sample="math">
+            <span class="sample-icon math">∑</span>
+            <div>
+              <strong>Percentage &amp; Profit-Loss</strong>
+              <span>Math • Worked examples &amp; shortcuts (SSC/Bank)</span>
+            </div>
+          </button>
+          <button type="button" class="sample-card" data-sample="polity">
+            <span class="sample-icon polity">⚖</span>
+            <div>
+              <strong>Indian Constitution Basics</strong>
+              <span>Polity • Fundamental Rights, Articles &amp; Bilingual</span>
+            </div>
+          </button>
+          <button type="button" class="sample-card" data-sample="cs">
+            <span class="sample-icon cs">&lt;/&gt;</span>
+            <div>
+              <strong>JavaScript Async / Await</strong>
+              <span>CS • Event loop, Promises &amp; code snippets</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Features Grid -->
+      <div class="features-section">
+        <div class="feature-card">
+          <div class="feat-icon">📖</div>
+          <h3>Two-Column A4 Handbook</h3>
+          <p>Clean textbook layout with bold terms, formulas, tables, worked examples, and sharp vector PDF printing — zero watermarks.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feat-icon">🧠</div>
+          <h3>Interactive Mind Map</h3>
+          <p>Visual hierarchical blueprint generated from your video. Zoom, pan, collapse branches, and export as PNG or SVG.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feat-icon">🇮🇳</div>
+          <h3>English, Hindi &amp; Bilingual</h3>
+          <p>Built-in Devanagari font support (<code>Noto Sans Devanagari</code>) renders crisp Hindi &amp; Hinglish notes on screen and in PDFs.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feat-icon">⚡</div>
+          <h3>Flashcards, Quiz &amp; Q&amp;A</h3>
+          <p>Turn every video into active recall flip-cards, instant-graded MCQs, and a context-grounded study assistant.</p>
+        </div>
+      </div>
+
+      <!-- Recent Saved Handbooks -->
+      <div class="recent-section hidden" id="recentSection">
+        <div class="recent-head">
+          <h2>Recent Saved Handbooks</h2>
+          <button type="button" class="btn-link" id="viewAllLibraryBtn">Open full library →</button>
+        </div>
+        <div class="recent-grid" id="recentGrid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== STUDY WORKSPACE VIEW ==================== -->
+    <section id="workspaceView" class="workspace-view hidden">
+      <!-- Workspace Toolbar -->
+      <div class="workspace-toolbar no-print">
+        <div class="workspace-tabs" role="tablist" aria-label="Study views">
+          <button type="button" class="tab-btn active" role="tab" data-tab="handbook" aria-selected="true">
+            <span>📖</span> Handbook
+          </button>
+          <button type="button" class="tab-btn" role="tab" data-tab="mindmap" aria-selected="false">
+            <span>🧠</span> Mind Map
+          </button>
+          <button type="button" class="tab-btn" role="tab" data-tab="study" aria-selected="false">
+            <span>⚡</span> Flashcards &amp; Quiz
+          </button>
+          <button type="button" class="tab-btn" role="tab" data-tab="assistant" aria-selected="false">
+            <span>💬</span> Ask Notes
+          </button>
+          <button type="button" class="tab-btn" role="tab" data-tab="transcript" aria-selected="false">
+            <span>📝</span> Transcript
+          </button>
+        </div>
+
+        <div class="workspace-actions">
+          <button type="button" class="btn-secondary btn-sm" id="saveHandbookBtn" title="Save changes to library">
+            Save
+          </button>
+          <div class="dropdown-wrap">
+            <button type="button" class="btn-secondary btn-sm" id="exportMenuBtn" aria-expanded="false">
+              Export ▾
+            </button>
+            <div class="dropdown-menu hidden" id="exportDropdown">
+              <button type="button" data-export="pdf">Print / Save as A4 PDF</button>
+              <button type="button" data-export="md">Download Markdown (.md)</button>
+              <button type="button" data-export="html">Download Standalone HTML</button>
+              <button type="button" data-export="json">Export Study Pack (.json)</button>
+              <button type="button" data-export="copy">Copy Notes Text</button>
+            </div>
+          </div>
+          <button type="button" class="btn-primary btn-sm" id="downloadPdfBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Formatting Sub-Toolbar (visible on Handbook tab) -->
+      <div class="format-bar no-print" id="handbookFormatBar">
+        <div class="format-group">
+          <span class="format-label">Layout</span>
+          <div class="segmented">
+            <button type="button" class="seg-btn active" data-layout="two-col" id="layoutTwoColBtn">2-Column A4</button>
+            <button type="button" class="seg-btn" data-layout="one-col" id="layoutOneColBtn">1-Column</button>
+          </div>
+        </div>
+
+        <div class="format-group">
+          <span class="format-label">Text</span>
+          <div class="segmented">
+            <button type="button" class="seg-btn" data-fontsize="sm">S</button>
+            <button type="button" class="seg-btn active" data-fontsize="md">M</button>
+            <button type="button" class="seg-btn" data-fontsize="lg">L</button>
+          </div>
+        </div>
+
+        <div class="format-group toggles-group">
+          <label class="chip-toggle"><input type="checkbox" id="toggleExamples" checked /><span>Examples</span></label>
+          <label class="chip-toggle"><input type="checkbox" id="toggleTimestamps" checked /><span>Timestamps</span></label>
+          <label class="chip-toggle"><input type="checkbox" id="toggleToc" checked /><span>Outline</span></label>
+          <label class="chip-toggle"><input type="checkbox" id="toggleEditMode" /><span>Edit Mode</span></label>
+        </div>
+
+        <button type="button" class="btn-ghost btn-sm hidden" id="toggleVideoPlayerBtn">
+          ▶ Watch Video
+        </button>
+      </div>
+
+      <!-- Inline Video Drawer (optional click-to-seek) -->
+      <div class="video-player-drawer hidden no-print" id="videoPlayerDrawer">
+        <div class="video-player-inner">
+          <iframe id="youtubeIframe" title="YouTube Lecture Player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          <button type="button" class="player-close-btn" id="closeVideoPlayerBtn" aria-label="Close video player">✕</button>
+        </div>
+      </div>
+
+      <!-- Tab 1: Handbook Notes -->
+      <div class="tab-panel active" id="panel-handbook">
+        <div class="handbook-shell" id="handbookShell">
+          <aside class="toc-sidebar no-print" id="tocSidebar" aria-label="Table of contents">
+            <div class="toc-head">Outline</div>
+            <nav id="tocList"></nav>
+          </aside>
+          <article class="a4-sheet two-col font-md" id="handbookSheet">
+            <!-- Rendered by js/renderer.js -->
+          </article>
+        </div>
+      </div>
+
+      <!-- Tab 2: Interactive Mind Map -->
+      <div class="tab-panel hidden no-print" id="panel-mindmap">
+        <div class="mindmap-toolbar">
+          <div class="mindmap-controls">
+            <button type="button" class="btn-secondary btn-sm" id="mmZoomOutBtn" title="Zoom Out">−</button>
+            <span class="mm-zoom-label" id="mmZoomLabel">100%</span>
+            <button type="button" class="btn-secondary btn-sm" id="mmZoomInBtn" title="Zoom In">+</button>
+            <button type="button" class="btn-secondary btn-sm" id="mmResetBtn">Fit View</button>
+            <button type="button" class="btn-secondary btn-sm" id="mmExpandAllBtn">Expand All</button>
+            <button type="button" class="btn-secondary btn-sm" id="mmCollapseAllBtn">Collapse</button>
+          </div>
+          <div class="mindmap-exports">
+            <button type="button" class="btn-secondary btn-sm" id="mmExportSvgBtn">Export SVG</button>
+            <button type="button" class="btn-primary btn-sm" id="mmExportPngBtn">Export PNG</button>
+          </div>
+        </div>
+        <div class="mindmap-canvas-wrap" id="mindmapContainer">
+          <svg id="mindmapSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="mindmap-hint">Drag to pan • Scroll to zoom • Click nodes to expand/collapse or double-click to jump to section</div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Flashcards & Practice Quiz -->
+      <div class="tab-panel hidden no-print" id="panel-study">
+        <div class="study-subnav">
+          <button type="button" class="study-sub-btn active" data-study-view="flashcards">Flashcards (<span id="fcCount">0</span>)</button>
+          <button type="button" class="study-sub-btn" data-study-view="quiz">Practice Quiz (<span id="quizCount">0</span>)</button>
+        </div>
+        <div id="flashcardsArea"></div>
+        <div id="quizArea" class="hidden"></div>
+      </div>
+
+      <!-- Tab 4: Ask Your Notes Assistant -->
+      <div class="tab-panel hidden no-print" id="panel-assistant">
+        <div class="assistant-card">
+          <div class="assistant-head">
+            <div>
+              <h3>Ask Your Notes</h3>
+              <p id="assistantModeText">Grounded strictly in this lecture's transcript and handbook.</p>
+            </div>
+            <button type="button" class="btn-ghost btn-sm" id="clearChatBtn">Clear Chat</button>
+          </div>
+          <div class="assistant-suggestions" id="assistantSuggestions"></div>
+          <div class="chat-messages" id="chatMessages"></div>
+          <form class="chat-form" id="chatForm">
+            <input type="text" id="chatInput" class="chat-input" placeholder="Ask about any formula, example, article, or concept from this video…" autocomplete="off" />
+            <button type="submit" class="btn-primary">Ask</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Tab 5: Raw Timestamped Transcript -->
+      <div class="tab-panel hidden no-print" id="panel-transcript">
+        <div class="transcript-panel-card">
+          <div class="transcript-panel-head">
+            <input type="search" id="transcriptSearchInput" class="text-input" placeholder="Search transcript keywords…" />
+            <div class="transcript-panel-actions">
+              <button type="button" class="btn-secondary btn-sm" id="copyTranscriptBtn">Copy All</button>
+              <button type="button" class="btn-secondary btn-sm" id="downloadTranscriptTxtBtn">Download .txt</button>
+              <button type="button" class="btn-secondary btn-sm" id="downloadTranscriptSrtBtn">Download .srt</button>
+            </div>
+          </div>
+          <div class="transcript-list" id="transcriptList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div class="modal-backdrop hidden no-print" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="settingsModalTitle">AI Provider &amp; Free API Settings</h2>
+        <button type="button" class="icon-close" data-close="settingsModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-intro">
+          Your API keys are saved <strong>only in your own browser</strong> (<code>localStorage</code>) and never leave your device except to call the provider you choose.
+        </p>
+
+        <div class="provider-tabs" role="tablist">
+          <button type="button" class="prov-tab active" data-provider="gemini">Google Gemini (Free)</button>
+          <button type="button" class="prov-tab" data-provider="groq">Groq (Free)</button>
+          <button type="button" class="prov-tab" data-provider="openrouter">OpenRouter</button>
+          <button type="button" class="prov-tab" data-provider="custom">Custom / Ollama</button>
+        </div>
+
+        <!-- Gemini Settings -->
+        <div class="prov-pane" id="pane-gemini">
+          <label class="field-label" for="geminiKeyInput">Gemini API Key (Free at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com</a>)</label>
+          <input type="password" id="geminiKeyInput" class="text-input" placeholder="AIza..." autocomplete="off" />
+          <div class="field-row">
+            <div class="field-col">
+              <label class="field-label" for="geminiModelInput">Model</label>
+              <input type="text" id="geminiModelInput" class="text-input" list="geminiModelsList" value="gemini-3.5-flash-lite" />
+              <datalist id="geminiModelsList">
+                <option value="gemini-3.5-flash-lite"></option>
+                <option value="gemini-3.8-flash"></option>
+                <option value="gemini-4-hydrogen"></option>
+                <option value="gemini-3.6-flash"></option>
+              </datalist>
+            </div>
+            <button type="button" class="btn-secondary btn-sm self-end" id="detectGeminiModelsBtn">Detect Models</button>
+          </div>
+          <p class="field-note">Free tier requires no credit card. Click <strong>Detect Models</strong> after pasting your key to load your project's live models.</p>
+        </div>
+
+        <!-- Groq Settings -->
+        <div class="prov-pane hidden" id="pane-groq">
+          <label class="field-label" for="groqKeyInput">Groq API Key (Free at <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">console.groq.com</a>)</label>
+          <input type="password" id="groqKeyInput" class="text-input" placeholder="gsk_..." autocomplete="off" />
+          <div class="field-row">
+            <div class="field-col">
+              <label class="field-label" for="groqModelInput">Model</label>
+              <input type="text" id="groqModelInput" class="text-input" list="groqModelsList" value="openai/gpt-oss-20b" />
+              <datalist id="groqModelsList">
+                <option value="openai/gpt-oss-20b"></option>
+                <option value="openai/gpt-oss-120b"></option>
+                <option value="qwen/qwen3.8-27b"></option>
+              </datalist>
+            </div>
+            <button type="button" class="btn-secondary btn-sm self-end" id="detectGroqModelsBtn">Detect Models</button>
+          </div>
+          <p class="field-note">Ultra-fast inference via Groq LPU. Click <strong>Detect Models</strong> to fetch your currently enabled free models.</p>
+        </div>
+
+        <!-- OpenRouter Settings -->
+        <div class="prov-pane hidden" id="pane-openrouter">
+          <label class="field-label" for="openrouterKeyInput">OpenRouter API Key (<a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">openrouter.ai</a>)</label>
+          <input type="password" id="openrouterKeyInput" class="text-input" placeholder="sk-or-..." autocomplete="off" />
+          <label class="field-label" for="openrouterModelInput">Model</label>
+          <input type="text" id="openrouterModelInput" class="text-input" value="google/gemma-3-27b-it:free" />
+          <p class="field-note">Supports any OpenRouter model ID (append <code>:free</code> for free community endpoints).</p>
+        </div>
+
+        <!-- Custom / Ollama Settings -->
+        <div class="prov-pane hidden" id="pane-custom">
+          <label class="field-label" for="customBaseUrlInput">OpenAI-Compatible Base URL</label>
+          <input type="url" id="customBaseUrlInput" class="text-input" placeholder="http://localhost:11434/v1" />
+          <label class="field-label" for="customKeyInput">API Key (optional for local Ollama)</label>
+          <input type="password" id="customKeyInput" class="text-input" placeholder="optional" autocomplete="off" />
+          <label class="field-label" for="customModelInput">Model Name</label>
+          <input type="text" id="customModelInput" class="text-input" placeholder="qwen2.5:7b or llama3.2" />
+        </div>
+
+        <div class="alert-box hidden" id="settingsAlert"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-ghost" id="clearAllKeysBtn">Clear Saved Keys</button>
+        <button type="button" class="btn-primary" id="saveSettingsBtn">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LIBRARY MODAL ==================== -->
+  <div class="modal-backdrop hidden no-print" id="libraryModal" role="dialog" aria-modal="true" aria-labelledby="libraryModalTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h2 id="libraryModalTitle">Saved Handbooks Library</h2>
+        <button type="button" class="icon-close" data-close="libraryModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="library-toolbar">
+          <input type="search" id="librarySearchInput" class="text-input" placeholder="Search saved handbooks by title, subject, or keyword…" />
+          <button type="button" class="btn-secondary btn-sm" id="exportLibraryBtn">Backup JSON</button>
+          <label class="btn-secondary btn-sm file-label-btn" for="importLibraryInput">Import JSON</label>
+          <input type="file" id="importLibraryInput" accept=".json" class="sr-only" />
+        </div>
+        <div class="library-list" id="libraryList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container no-print" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Main App Entry -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "name": "notemap-youtube-handbook",
+  "version": "1.0.0",
+  "description": "Free, open-source YouTube to Study Handbook, Mind Map, Flashcards, Quiz & A4 PDF Generator inspired by ReviseMap's study workflow. Zero paid plans, zero watermarks.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "youtube-notes",
+    "study-handbook",
+    "mind-map",
+    "netlify",
+    "gemini",
+    "groq",
+    "pdf-export"
+  ],
+  "license": "MIT"
+}

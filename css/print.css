@@ -1,0 +1,164 @@
+/* ============================================================
+   NoteMap — Print-Perfect Vector A4 PDF Stylesheet
+   Zero Watermark | Razor-Sharp Devanagari + Math + 2-Col Book
+   ============================================================ */
+
+@page {
+  size: A4 portrait;
+  margin: 11mm 11mm 13mm 11mm;
+}
+
+* {
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+html, body {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: 'Inter', 'Noto Sans Devanagari', Arial, sans-serif !important;
+}
+
+.no-print,
+.topbar,
+.generator-view,
+.workspace-toolbar,
+.format-bar,
+.toc-sidebar,
+.video-player-drawer,
+.modal-backdrop,
+.toast-container,
+#panel-mindmap,
+#panel-study,
+#panel-assistant,
+#panel-transcript {
+  display: none !important;
+}
+
+.main-shell,
+.workspace-view,
+#panel-handbook,
+.handbook-shell {
+  display: block !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.a4-sheet {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+
+.a4-sheet.font-sm { font-size: 8.6pt !important; }
+.a4-sheet.font-md { font-size: 9.4pt !important; }
+.a4-sheet.font-lg { font-size: 10.6pt !important; }
+
+.handbook-header {
+  border-bottom: 1.8pt solid #0f172a !important;
+  padding-bottom: 6pt !important;
+  margin-bottom: 9pt !important;
+  break-inside: avoid;
+}
+
+.hb-title {
+  font-size: 17pt !important;
+  color: #0f172a !important;
+}
+
+.hb-badge {
+  background: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+.hb-summary-box {
+  background: #eff6ff !important;
+  border-left: 3pt solid #2563eb !important;
+  margin-bottom: 10pt !important;
+  padding: 6pt 9pt !important;
+  break-inside: avoid;
+}
+
+.a4-sheet.two-col .hb-body {
+  column-count: 2 !important;
+  column-gap: 14pt !important;
+  column-rule: 0.6pt solid #cbd5e1 !important;
+}
+
+.a4-sheet.one-col .hb-body {
+  column-count: 1 !important;
+}
+
+.hb-section {
+  break-inside: auto;
+  margin-bottom: 10pt !important;
+}
+
+.hb-section-head {
+  break-after: avoid !important;
+  page-break-after: avoid !important;
+  border-bottom: 1pt solid #93c5fd !important;
+}
+
+.hb-formula-box,
+.hb-example-box,
+.hb-tip-box,
+.hb-code-box,
+.hb-table,
+.hb-cheatsheet {
+  break-inside: avoid !important;
+  page-break-inside: avoid !important;
+}
+
+.hb-formula-box {
+  background: #f8fafc !important;
+  border: 0.6pt solid #cbd5e1 !important;
+  border-left: 2.5pt solid #4f46e5 !important;
+}
+
+.hb-example-box {
+  background: #ecfdf5 !important;
+  border: 0.6pt solid #a7f3d0 !important;
+  border-left: 2.5pt solid #059669 !important;
+}
+
+.hb-tip-box {
+  background: #fffbeb !important;
+  border: 0.6pt solid #fde68a !important;
+  border-left: 2.5pt solid #d97706 !important;
+}
+
+.hb-code-box {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  border: 0.6pt solid #cbd5e1 !important;
+  white-space: pre-wrap !important;
+}
+
+.ts-chip {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  border: 0.5pt solid #bfdbfe !important;
+}
+
+.hb-cheatsheet {
+  background: #f8fafc !important;
+  border: 1.2pt dashed #2563eb !important;
+  margin-top: 12pt !important;
+  padding: 8pt 10pt !important;
+}
+
+.hb-footer {
+  border-top: 0.6pt solid #cbd5e1 !important;
+  color: #475569 !important;
+  font-size: 7.5pt !important;
+  margin-top: 10pt !important;
+}
