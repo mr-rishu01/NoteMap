@@ -20,7 +20,7 @@ const SUBJECT_INSTRUCTIONS = {
   humanities: 'Organize chronologically or thematically with dates, articles, amendments, key personalities, causes/effects, and comparison tables.',
 };
 
-function buildHandbookPrompt({ transcriptText, title, author, language, subject, depth, chunkLabel }) {
+function buildHandbookPrompt({ transcriptText, title, author, language, subject, depth, chunkLabel, directVideo = false }) {
   const depthGuide =
     depth === 'quick'
       ? 'Create 2–4 concise sections suitable for a 1-page rapid revision sheet, plus at least 4 cheatSheet items, 3 flashcards, and 3 MCQ quiz questions.'
@@ -28,8 +28,12 @@ function buildHandbookPrompt({ transcriptText, title, author, language, subject,
         ? 'Create 5–10 comprehensive sections covering every single nuance, example, exception, at least 6 cheatSheet items, 6 flashcards, and 6 MCQ quiz questions.'
         : 'Create 2–8 well-balanced textbook handbook sections (even for short videos) preserving all worked examples and formulas, plus AT LEAST 4 cheatSheet items, 4 flashcards, and 3 MCQ quiz questions.';
 
+  const sourceBlock = directVideo
+    ? 'SOURCE: Watch and listen carefully to the attached YouTube video — read ALL on-screen text, slides, board equations, code, diagrams, and spoken explanations accurately with real MM:SS timestamps.'
+    : `TRANSCRIPT:\n${transcriptText}`;
+
   return `You are an expert textbook author and competitive exam coach.
-Convert the following YouTube lecture transcript into a structured, print-ready A4 Revision Handbook.
+Convert the following YouTube lecture into a structured, print-ready A4 Revision Handbook.
 
 Lecture Title: ${title}
 Channel / Instructor: ${author}
@@ -40,7 +44,7 @@ Depth: ${depthGuide}
 CRITICAL RULES:
 - Return ONLY valid JSON (no markdown fences, no extra commentary outside JSON).
 - Use **double asterisks** around key terms inside bullets and summaries.
-- Preserve real timestamps (like "04:15") from the transcript.
+- Preserve real timestamps (like "01:15") from the lecture.
 - Never invent facts absent from the lecture; keep worked examples accurate step by step.
 
 Required JSON schema:
@@ -64,7 +68,7 @@ Required JSON schema:
       "keyTerms": ["Term 1", "Term 2"]
     }
   ],
-  "cheatSheet": ["5–8 ultra-compact last-minute revision points"],
+  "cheatSheet": ["AT LEAST 4–8 ultra-compact last-minute revision points"],
   "flashcards": [
     { "front": "Recall question", "back": "Crisp answer" }
   ],
@@ -80,8 +84,7 @@ Required JSON schema:
 
 (If a section has no table/formulas/workedExamples/code, omit them or use empty array/string.)
 
-TRANSCRIPT:
-${transcriptText}`;
+${sourceBlock}`;
 }
 
 function extractJsonObject(rawText) {
@@ -113,9 +116,15 @@ const GEMINI_FALLBACKS = [
   'gemini-3.7-flash',
 ];
 
-async function callGemini({ apiKey, model, prompt, jsonMode = true }) {
+async function callGemini({ apiKey, model, prompt, jsonMode = true, youtubeUrl = '' }) {
   const preferred = (model || 'gemini-3.1-flash-lite').replace(/^models\//, '');
   const chain = Array.from(new Set([preferred, ...GEMINI_FALLBACKS]));
+  const parts = [];
+  if (youtubeUrl && /^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(youtubeUrl)) {
+    parts.push({ fileData: { mimeType: 'video/mp4', fileUri: youtubeUrl } });
+  }
+  parts.push({ text: prompt });
+
   let lastError = 'Gemini API request failed.';
 
   for (const m of chain) {
@@ -127,7 +136,7 @@ async function callGemini({ apiKey, model, prompt, jsonMode = true }) {
         'x-goog-api-key': apiKey,
       },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
+        contents: [{ parts }],
         generationConfig: {
           temperature: 0.2,
           ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
@@ -194,7 +203,7 @@ async function callOpenAICompat({ baseUrl, apiKey, model, prompt, jsonMode = tru
   return text;
 }
 
-async function callServerProxy({ prompt, jsonMode = true, backendMode }) {
+async function callServerProxy({ prompt, jsonMode = true, backendMode, youtubeUrl = '' }) {
   const endpoints =
     backendMode === 'local-server'
       ? ['/api/generate']
@@ -206,7 +215,7 @@ async function callServerProxy({ prompt, jsonMode = true, backendMode }) {
       const res = await fetch(ep, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, jsonMode }),
+        body: JSON.stringify({ prompt, jsonMode, youtubeUrl }),
       });
       const ct = res.headers.get('content-type') || '';
       if (!ct.includes('application/json')) {
@@ -225,15 +234,15 @@ async function callServerProxy({ prompt, jsonMode = true, backendMode }) {
   throw lastErr || new Error('Server AI proxy unavailable.');
 }
 
-async function dispatchPrompt({ engine, settings, prompt, jsonMode = true, backendMode }) {
+async function dispatchPrompt({ engine, settings, prompt, jsonMode = true, backendMode, youtubeUrl = '' }) {
   if (engine === 'server') {
-    return callServerProxy({ prompt, jsonMode, backendMode });
+    return callServerProxy({ prompt, jsonMode, backendMode, youtubeUrl });
   }
   if (engine === 'gemini') {
     if (!settings.geminiKey) throw new Error('Add your free Google Gemini API key in AI Settings first.');
     return jsonMode
-      ? callGemini({ apiKey: settings.geminiKey, model: settings.geminiModel, prompt })
-      : callGeminiChat({ apiKey: settings.geminiKey, model: settings.geminiModel, prompt });
+      ? callGemini({ apiKey: settings.geminiKey, model: settings.geminiModel, prompt, youtubeUrl })
+      : callGemini({ apiKey: settings.geminiKey, model: settings.geminiModel, prompt, jsonMode: false, youtubeUrl });
   }
   if (engine === 'groq') {
     if (!settings.groqKey) throw new Error('Add your free Groq API key in AI Settings first.');
@@ -363,16 +372,51 @@ export async function generateAiHandbook({
   language,
   subject,
   depth,
+  directVideo = false,
   onProgress,
 }) {
-  const chunks = chunkSegments(segments, engine === 'groq' ? 14000 : 28000);
   const engineNames = {
-    server: 'Server Proxy AI',
+    server: 'Server Proxy (Gemini)',
     gemini: `Gemini (${settings.geminiModel})`,
     groq: `Groq (${settings.groqModel})`,
     openrouter: `OpenRouter (${settings.openrouterModel})`,
     custom: `Custom AI (${settings.customModel})`,
   };
+
+  // Direct multimodal YouTube video mode (reads audio + blackboard/slides directly!)
+  if (directVideo && videoUrl && (engine === 'server' || engine === 'gemini')) {
+    onProgress?.('AI is watching & analyzing the YouTube video…', `Reading slides, equations & speech directly via ${engineNames[engine]}`, 52);
+    const prompt = buildHandbookPrompt({
+      transcriptText: '',
+      title,
+      author,
+      language,
+      subject,
+      depth,
+      directVideo: true,
+    });
+    const raw = await dispatchPrompt({ engine, settings, prompt, jsonMode: true, backendMode, youtubeUrl: videoUrl });
+    const parsed = extractJsonObject(raw);
+    const syntheticTranscript = (Array.isArray(parsed.sections) ? parsed.sections : []).map((s) => {
+      const parts = String(s.timestamp || '00:00').split(':').map(Number);
+      const start = parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : (parts[0] || 0) * 60 + (parts[1] || 0);
+      return { start, text: `${s.title || ''}: ${s.summary || ''}` };
+    });
+    return normalizeHandbook(parsed, {
+      title,
+      customTitle,
+      author,
+      videoId,
+      videoUrl,
+      language,
+      subject,
+      depth,
+      engineLabel: `${engineNames[engine]} • Direct Video AI`,
+      segments: syntheticTranscript,
+    });
+  }
+
+  const chunks = chunkSegments(segments, engine === 'groq' ? 14000 : 28000);
 
   if (chunks.length === 1) {
     onProgress?.('Synthesizing handbook with AI…', `Using ${engineNames[engine] || engine}`, 55);

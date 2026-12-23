@@ -37,10 +37,16 @@ export function getServerConfig() {
   };
 }
 
-async function callGeminiWithFallback(prompt, jsonMode) {
+async function callGeminiWithFallback(prompt, jsonMode, youtubeUrl = '') {
   const apiKey = process.env.GEMINI_API_KEY;
   const preferred = (process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite').replace(/^models\//, '');
   const chain = Array.from(new Set([preferred, ...GEMINI_FALLBACK_MODELS]));
+
+  const parts = [];
+  if (youtubeUrl && /^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(youtubeUrl)) {
+    parts.push({ fileData: { mimeType: 'video/mp4', fileUri: youtubeUrl } });
+  }
+  parts.push({ text: prompt });
 
   let lastError = 'Gemini request failed.';
   for (const model of chain) {
@@ -56,7 +62,7 @@ async function callGeminiWithFallback(prompt, jsonMode) {
           'x-goog-api-key': apiKey,
         },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
+          contents: [{ parts }],
           generationConfig: {
             temperature: 0.2,
             ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
@@ -87,16 +93,16 @@ async function callGeminiWithFallback(prompt, jsonMode) {
   throw new Error(lastError);
 }
 
-export async function generateWithServerEnv({ prompt, jsonMode = true }) {
+export async function generateWithServerEnv({ prompt, jsonMode = true, youtubeUrl = '' }) {
   if (!prompt || typeof prompt !== 'string') {
     const err = new Error('Missing prompt.');
     err.statusCode = 400;
     throw err;
   }
 
-  // 1. Prefer Google Gemini if configured (uses fast-first fallback chain)
+  // 1. Prefer Google Gemini if configured (uses fast-first fallback chain + direct YouTube URL support!)
   if (process.env.GEMINI_API_KEY) {
-    return callGeminiWithFallback(prompt, jsonMode);
+    return callGeminiWithFallback(prompt, jsonMode, youtubeUrl);
   }
 
   // 2. Fallback to Groq if configured

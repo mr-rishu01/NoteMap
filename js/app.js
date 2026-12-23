@@ -323,11 +323,17 @@ async function handleGenerate() {
     }
 
     let segments = [];
+    let useDirectVideo = false;
+    const canDirectVideo =
+      Boolean(videoId) &&
+      ((engine === 'server' && state.backend.serverAiProviders.includes('gemini')) ||
+        (engine === 'gemini' && Boolean(state.settings.geminiKey)));
+
     if (rawTranscript) {
       setProgress('Parsing transcript…', 'Cleaning timestamps and caption formatting', 28);
       segments = parseTranscriptInput(rawTranscript);
     } else if (videoId) {
-      setProgress('Fetching YouTube captions…', 'Trying serverless/local multi-strategy extractor', 25);
+      setProgress('Fetching YouTube captions…', 'Checking captions first (auto-switches to Direct Video AI if needed)', 24);
       try {
         const res = await fetchTranscriptFromBackend(videoId, language === 'hi' ? 'hi' : 'en', state.backend.mode);
         segments = res.segments;
@@ -336,14 +342,19 @@ async function handleGenerate() {
         $('transcriptTextarea').value = segmentsToPlainText(segments);
         updateTranscriptWordCount();
       } catch (err) {
-        expandTranscriptDrawer();
-        throw new Error(
-          `Could not auto-fetch captions from YouTube (${err.message}). On static hosting or cloud IPs, YouTube often blocks automatic scraping. Paste the transcript from YouTube ("…more → Show transcript") or upload a .srt/.vtt/.txt file above, then click Generate again!`
-        );
+        if (canDirectVideo) {
+          useDirectVideo = true;
+          toast('Using Direct Gemini Video AI — reading audio & visuals directly!', 'info');
+        } else {
+          expandTranscriptDrawer();
+          throw new Error(
+            `Could not auto-fetch captions from YouTube (${err.message}). On static hosting or cloud IPs, YouTube often blocks automatic scraping. Paste the transcript from YouTube ("…more → Show transcript") or upload a .srt/.vtt/.txt file above, then click Generate again!`
+          );
+        }
       }
     }
 
-    if (!segments.length) {
+    if (!segments.length && !useDirectVideo) {
       throw new Error('The transcript appears empty. Please paste readable text or valid .srt/.vtt captions.');
     }
 
@@ -374,10 +385,11 @@ async function handleGenerate() {
         author: finalAuthor,
         customTitle: $('customTitleInput').value.trim(),
         videoId,
-        videoUrl: meta.videoUrl,
+        videoUrl: meta.videoUrl || `https://www.youtube.com/watch?v=${videoId}`,
         language,
         subject,
         depth,
+        directVideo: useDirectVideo,
         onProgress: setProgress,
       });
     }
