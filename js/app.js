@@ -478,7 +478,7 @@ function renderLibraryModal(query = '') {
 function openSettingsModal(preferredTab = null) {
   const s = state.settings;
   $('geminiKeyInput').value = s.geminiKey || '';
-  $('geminiModelInput').value = s.geminiModel || 'gemini-3.5-flash-lite';
+  $('geminiModelInput').value = s.geminiModel || 'gemini-3.1-flash-lite';
   $('groqKeyInput').value = s.groqKey || '';
   $('groqModelInput').value = s.groqModel || 'openai/gpt-oss-20b';
   $('openrouterKeyInput').value = s.openrouterKey || '';
@@ -817,7 +817,7 @@ function bindEvents() {
   $('saveSettingsBtn').onclick = () => {
     state.settings = saveSettings({
       geminiKey: $('geminiKeyInput').value.trim(),
-      geminiModel: $('geminiModelInput').value.trim() || 'gemini-3.5-flash-lite',
+      geminiModel: $('geminiModelInput').value.trim() || 'gemini-3.1-flash-lite',
       groqKey: $('groqKeyInput').value.trim(),
       groqModel: $('groqModelInput').value.trim() || 'openai/gpt-oss-20b',
       openrouterKey: $('openrouterKeyInput').value.trim(),

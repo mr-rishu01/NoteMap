@@ -23,10 +23,10 @@ const SUBJECT_INSTRUCTIONS = {
 function buildHandbookPrompt({ transcriptText, title, author, language, subject, depth, chunkLabel }) {
   const depthGuide =
     depth === 'quick'
-      ? 'Create 3–5 concise sections suitable for a 1-page rapid revision sheet.'
+      ? 'Create 2–4 concise sections suitable for a 1-page rapid revision sheet, plus at least 4 cheatSheet items, 3 flashcards, and 3 MCQ quiz questions.'
       : depth === 'deep'
-        ? 'Create 6–10 comprehensive sections covering every single nuance, example, exception, and expected exam MCQ.'
-        : 'Create 4–8 well-balanced textbook handbook sections preserving all key worked examples and formulas.';
+        ? 'Create 5–10 comprehensive sections covering every single nuance, example, exception, at least 6 cheatSheet items, 6 flashcards, and 6 MCQ quiz questions.'
+        : 'Create 2–8 well-balanced textbook handbook sections (even for short videos) preserving all worked examples and formulas, plus AT LEAST 4 cheatSheet items, 4 flashcards, and 3 MCQ quiz questions.';
 
   return `You are an expert textbook author and competitive exam coach.
 Convert the following YouTube lecture transcript into a structured, print-ready A4 Revision Handbook.
@@ -90,6 +90,7 @@ function extractJsonObject(rawText) {
     .replace(/^```json\s*/i, '')
     .replace(/^```\s*/i, '')
     .replace(/\s*```$/i, '')
+    .replace(/,\s*([}\]])/g, '$1')
     .trim();
 
   try {
@@ -98,49 +99,56 @@ function extractJsonObject(rawText) {
     const start = cleaned.indexOf('{');
     const end = cleaned.lastIndexOf('}');
     if (start !== -1 && end > start) {
-      return JSON.parse(cleaned.slice(start, end + 1));
+      return JSON.parse(cleaned.slice(start, end + 1).replace(/,\s*([}\]])/g, '$1'));
     }
     throw new Error('The AI response did not contain valid JSON. Try switching model or reducing transcript length.');
   }
 }
 
-async function callGemini({ apiKey, model, prompt }) {
-  const chosenModel = (model || 'gemini-3.5-flash-lite').replace(/^models\//, '');
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(chosenModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.25,
-        responseMimeType: 'application/json',
+const GEMINI_FALLBACKS = [
+  'gemini-3.1-flash-lite',
+  'gemini-4-helium',
+  'gemini-3.5-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-3.7-flash',
+];
+
+async function callGemini({ apiKey, model, prompt, jsonMode = true }) {
+  const preferred = (model || 'gemini-3.1-flash-lite').replace(/^models\//, '');
+  const chain = Array.from(new Set([preferred, ...GEMINI_FALLBACKS]));
+  let lastError = 'Gemini API request failed.';
+
+  for (const m of chain) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
       },
-    }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data?.error?.message || `Gemini API error (HTTP ${res.status}). Check your API key or click "Detect Models" in AI Settings.`);
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.2,
+          ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
+        },
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+      if (text) return text;
+      lastError = `Gemini (${m}) returned an empty response.`;
+      continue;
+    }
+    lastError = data?.error?.message || `Gemini (${m}) error (HTTP ${res.status}).`;
+    if (![404, 429, 500, 502, 503, 504].includes(res.status)) break;
   }
-  const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-  if (!text) throw new Error('Gemini returned an empty response.');
-  return text;
+  throw new Error(lastError);
 }
 
 async function callGeminiChat({ apiKey, model, prompt }) {
-  const chosenModel = (model || 'gemini-3.5-flash-lite').replace(/^models\//, '');
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(chosenModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.3 },
-    }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.error?.message || `Gemini error (HTTP ${res.status})`);
-  return data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || 'No reply.';
+  return callGemini({ apiKey, model, prompt, jsonMode: false });
 }
 
 async function callOpenAICompat({ baseUrl, apiKey, model, prompt, jsonMode = true }) {
@@ -309,6 +317,16 @@ function normalizeHandbook(parsed, meta) {
     };
   });
 
+  let cheatSheet = Array.isArray(parsed.cheatSheet) ? parsed.cheatSheet.filter(Boolean) : [];
+  if (cheatSheet.length < 3) {
+    const autoPads = [];
+    sections.forEach((s) => {
+      (s.formulas || []).forEach((f) => autoPads.push(f));
+      if (s.summary) autoPads.push(`**${s.title}:** ${s.summary}`);
+    });
+    cheatSheet = Array.from(new Set([...cheatSheet, ...autoPads])).slice(0, 8);
+  }
+
   return {
     id: uid('nm'),
     title: meta.customTitle || parsed.title || meta.title || 'YouTube Study Handbook',
@@ -323,7 +341,7 @@ function normalizeHandbook(parsed, meta) {
     createdAt: new Date().toISOString(),
     overview: parsed.overview || '',
     sections,
-    cheatSheet: Array.isArray(parsed.cheatSheet) ? parsed.cheatSheet.filter(Boolean) : [],
+    cheatSheet,
     flashcards: Array.isArray(parsed.flashcards) ? parsed.flashcards.filter((f) => f && f.front && f.back) : [],
     quiz: Array.isArray(parsed.quiz)
       ? parsed.quiz.filter((q) => q && q.question && Array.isArray(q.options) && q.options.length >= 2)
@@ -456,13 +474,15 @@ export async function askAiQuestion({ engine, settings, backendMode, question, h
 
 export async function fetchGeminiModels(apiKey) {
   if (!apiKey) throw new Error('Enter your Gemini API key first.');
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+    headers: { 'x-goog-api-key': apiKey },
+  });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data?.error?.message || `Failed to load models (HTTP ${res.status}).`);
   return (data.models || [])
     .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
     .map((m) => m.name.replace(/^models\//, ''))
-    .filter((n) => /gemini|gemma/i.test(n));
+    .filter((n) => /gemini|gemma/i.test(n) && !/image|tts|robotics|computer-use|transcribe/i.test(n));
 }
 
 export async function fetchGroqModels(apiKey) {

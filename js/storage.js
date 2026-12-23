@@ -9,7 +9,7 @@ const THEME_KEY = 'notemap_theme_v1';
 export const DEFAULT_SETTINGS = {
   preferredEngine: '',
   geminiKey: '',
-  geminiModel: 'gemini-3.5-flash-lite',
+  geminiModel: 'gemini-3.1-flash-lite',
   groqKey: '',
   groqModel: 'openai/gpt-oss-20b',
   openrouterKey: '',

@@ -2,6 +2,7 @@
    NoteMap — Netlify Function: Optional Server-Side AI Proxy
    Reads owner's GEMINI_API_KEY / GROQ_API_KEY / OPENROUTER_API_KEY
    from Netlify Environment Variables so visitors need no key!
+   Includes fast-first automatic Gemini model fallback.
    ============================================================ */
 
 const CORS_HEADERS = {
@@ -10,6 +11,14 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
+
+const GEMINI_FALLBACK_MODELS = [
+  'gemini-3.1-flash-lite',
+  'gemini-4-helium',
+  'gemini-3.5-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-3.7-flash',
+];
 
 function jsonResponse(statusCode, payload) {
   return { statusCode, headers: CORS_HEADERS, body: JSON.stringify(payload) };
@@ -23,37 +32,71 @@ export function getServerConfig() {
   return {
     ok: true,
     providers,
+    defaultGeminiModel: process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite',
     transcriptApiConfigured: Boolean(process.env.SUPADATA_API_KEY),
   };
 }
 
+async function callGeminiWithFallback(prompt, jsonMode) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  const preferred = (process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite').replace(/^models\//, '');
+  const chain = Array.from(new Set([preferred, ...GEMINI_FALLBACK_MODELS]));
+
+  let lastError = 'Gemini request failed.';
+  for (const model of chain) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 16000);
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      const res = await fetch(url, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.2,
+            ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
+          },
+        }),
+      });
+      clearTimeout(timer);
+
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+        if (text) return { provider: 'gemini', model, text };
+        lastError = `Gemini (${model}) returned an empty response.`;
+        continue;
+      }
+
+      const errData = await res.json().catch(() => ({}));
+      lastError = errData?.error?.message || `Gemini (${model}) HTTP ${res.status}`;
+      // Retry next model only on model-availability / transient overload errors
+      if (![404, 429, 500, 502, 503, 504].includes(res.status)) {
+        break;
+      }
+    } catch (err) {
+      clearTimeout(timer);
+      lastError = err?.name === 'AbortError' ? `Gemini (${model}) timed out` : err.message;
+    }
+  }
+  throw new Error(lastError);
+}
+
 export async function generateWithServerEnv({ prompt, jsonMode = true }) {
   if (!prompt || typeof prompt !== 'string') {
-    throw new Error('Missing prompt.');
+    const err = new Error('Missing prompt.');
+    err.statusCode = 400;
+    throw err;
   }
 
-  // 1. Prefer Google Gemini free tier if configured
+  // 1. Prefer Google Gemini if configured (uses fast-first fallback chain)
   if (process.env.GEMINI_API_KEY) {
-    const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').replace(/^models\//, '');
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.25,
-          ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
-        },
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.error?.message || `Gemini proxy error (${res.status}).`);
-    return {
-      provider: 'gemini',
-      model,
-      text: data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '',
-    };
+    return callGeminiWithFallback(prompt, jsonMode);
   }
 
   // 2. Fallback to Groq if configured
@@ -68,7 +111,7 @@ export async function generateWithServerEnv({ prompt, jsonMode = true }) {
       body: JSON.stringify({
         model,
         messages: [{ role: 'user', content: prompt }],
-        temperature: 0.25,
+        temperature: 0.2,
         ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
       }),
     });
@@ -94,7 +137,7 @@ export async function generateWithServerEnv({ prompt, jsonMode = true }) {
       body: JSON.stringify({
         model,
         messages: [{ role: 'user', content: prompt }],
-        temperature: 0.25,
+        temperature: 0.2,
       }),
     });
     const data = await res.json().catch(() => ({}));
