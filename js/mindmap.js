@@ -7,9 +7,13 @@ import { downloadFile } from './utils.js';
 
 const BRANCH_COLORS = ['#2563eb', '#7c3aed', '#059669', '#d97706', '#dc2626', '#0284c7', '#db2777', '#4f46e5'];
 
-function truncate(text, max = 32) {
+function truncate(text, max = 28) {
   const s = String(text || '').replace(/\*\*/g, '').replace(/`/g, '').trim();
   return s.length > max ? s.slice(0, max - 1) + '…' : s;
+}
+
+function estimateBoxWidth(text, charPx = 7.4, minW = 190, maxW = 340, pad = 44) {
+  return Math.max(minW, Math.min(maxW, Math.ceil(String(text || '').length * charPx + pad)));
 }
 
 export function buildMindMapData(handbook) {
@@ -29,7 +33,7 @@ export function buildMindMapData(handbook) {
     }
     return {
       id: sec.id || `sec-${i + 1}`,
-      label: truncate(`${i + 1}. ${sec.title}`, 34),
+      label: truncate(`${i + 1}. ${sec.title}`, 28),
       fullLabel: sec.title,
       color: BRANCH_COLORS[i % BRANCH_COLORS.length],
       timestamp: sec.timestamp || '',
@@ -53,7 +57,7 @@ export function buildMindMapData(handbook) {
 
   return {
     id: 'root',
-    label: truncate(handbook.title, 36),
+    label: truncate(handbook.title, 30),
     fullLabel: handbook.title,
     children,
   };
@@ -119,13 +123,13 @@ export class MindMapController {
   fitView() {
     const cw = this.container.clientWidth || 900;
     const ch = this.container.clientHeight || 600;
-    const bw = Math.max(200, this.bounds.maxX - this.bounds.minX + 120);
-    const bh = Math.max(200, this.bounds.maxY - this.bounds.minY + 100);
-    this.scale = Math.max(0.42, Math.min(1.15, Math.min(cw / bw, ch / bh)));
+    const bw = Math.max(240, this.bounds.maxX - this.bounds.minX + 160);
+    const bh = Math.max(240, this.bounds.maxY - this.bounds.minY + 150);
+    this.scale = Math.max(0.38, Math.min(1.08, Math.min(cw / bw, (ch - 44) / bh)));
     const cx = (this.bounds.minX + this.bounds.maxX) / 2;
     const cy = (this.bounds.minY + this.bounds.maxY) / 2;
     this.panX = cw / 2 - cx * this.scale;
-    this.panY = ch / 2 - cy * this.scale;
+    this.panY = (ch - 36) / 2 - cy * this.scale;
     this._applyTransform();
   }
 
@@ -197,7 +201,7 @@ export class MindMapController {
     };
 
     const placed = [...layoutSide(right, 1), ...layoutSide(left, -1)];
-    const rootW = 240;
+    const rootW = estimateBoxWidth(this.data.label, 8.6, 260, 360, 52);
     const rootH = 62;
     let minX = -rootW / 2;
     let maxX = rootW / 2;
@@ -220,12 +224,13 @@ export class MindMapController {
 
     // Draw branches & subnodes
     for (const item of placed) {
-      const { branch, x, y, dir } = item;
-      const bw = 224;
-      const bh = 44;
+      const { branch, y, dir } = item;
+      const bw = estimateBoxWidth(branch.label, 7.6, 232, 310, 58);
+      const bh = 46;
+      const x = dir * (rootW / 2 + 86 + bw / 2);
       const open = !this.collapsed.has(branch.id);
-      minX = Math.min(minX, x - bw / 2);
-      maxX = Math.max(maxX, x + bw / 2);
+      minX = Math.min(minX, x - bw / 2 - 14);
+      maxX = Math.max(maxX, x + bw / 2 + 14);
       minY = Math.min(minY, y - bh / 2);
       maxY = Math.max(maxY, y + bh / 2);
 
@@ -246,23 +251,24 @@ export class MindMapController {
           'stroke-width': 2.2,
         })
       );
+      const textOffset = branch.children?.length ? -dir * 8 : 0;
       const t = this._el('text', {
-        x,
+        x: x + textOffset,
         y: y + 5,
         'text-anchor': 'middle',
         fill: textInk,
         'font-family': 'Inter, Noto Sans Devanagari, sans-serif',
-        'font-size': 13,
+        'font-size': 12.6,
         'font-weight': 700,
       });
       t.textContent = branch.label;
       bg.appendChild(t);
 
-      // Expand/collapse indicator dot
+      // Expand/collapse indicator dot (positioned clearly outside the edge)
       if (branch.children?.length) {
-        const badgeX = x + dir * (bw / 2);
+        const badgeX = x + dir * (bw / 2 + 1);
         bg.appendChild(
-          this._el('circle', { cx: badgeX, cy: y, r: 9, fill: branch.color })
+          this._el('circle', { cx: badgeX, cy: y, r: 9.5, fill: branch.color, stroke: '#ffffff', 'stroke-width': 1.5 })
         );
         const bt = this._el('text', {
           x: badgeX,
@@ -291,19 +297,19 @@ export class MindMapController {
 
       // Subnodes
       if (open && branch.children?.length) {
-        const leafGap = 38;
+        const leafGap = 39;
         const startY = y - ((branch.children.length - 1) * leafGap) / 2;
         branch.children.forEach((leaf, li) => {
-          const lx = x + dir * 248;
+          const lw = estimateBoxWidth(leaf.label, 6.8, 178, 250, 32);
+          const lx = x + dir * (bw / 2 + 54 + lw / 2);
           const ly = startY + li * leafGap;
-          const lw = 196;
           const lh = 30;
-          minX = Math.min(minX, lx - lw / 2);
-          maxX = Math.max(maxX, lx + lw / 2);
-          minY = Math.min(minY, ly - lh / 2);
-          maxY = Math.max(maxY, ly + lh / 2);
+          minX = Math.min(minX, lx - lw / 2 - 8);
+          maxX = Math.max(maxX, lx + lw / 2 + 8);
+          minY = Math.min(minY, ly - lh / 2 - 6);
+          maxY = Math.max(maxY, ly + lh / 2 + 6);
 
-          addEdge(x + dir * (bw / 2), y, lx - dir * (lw / 2), ly, branch.color, 1.6);
+          addEdge(x + dir * (bw / 2 + 10), y, lx - dir * (lw / 2), ly, branch.color, 1.6);
 
           const lg = this._el('g');
           lg.appendChild(

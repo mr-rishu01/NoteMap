@@ -265,14 +265,33 @@ export function generateLocalHandbook({
 }
 
 /** Instant zero-key Q&A retrieval over the handbook and transcript */
+function tokenizeQuery(text) {
+  const shortAllowed = new Set(['ab', 'cp', 'sp', 'mp', 'si', 'ci', 'sc', 'hc', 'ai', 'js', 'cs', 'os', 'db', 'io', 'id', 'ip', 'uk', 'us', 'un', 'art']);
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}%/_+-]+/gu, ' ')
+    .split(/\s+/)
+    .filter((w) => (w.length >= 3 || shortAllowed.has(w) || /^\d+$/.test(w)) && !STOP_WORDS.has(w));
+}
+
 export function localAnswerQuestion(question, handbook) {
-  const qTokens = tokenize(question);
+  const qClean = String(question || '').trim().toLowerCase().replace(/[?!.,]+$/g, '');
+  const qTokens = tokenizeQuery(qClean);
+  // Also extract 2+ word phrases for exact boost (e.g. "ab rule", "profit loss", "article 32")
+  const wordsOnly = qClean.split(/\s+/).filter((w) => w && !STOP_WORDS.has(w));
+  const bigrams = [];
+  for (let i = 0; i < wordsOnly.length - 1; i++) {
+    bigrams.push(`${wordsOnly[i]} ${wordsOnly[i + 1]}`);
+  }
   if (!qTokens.length) {
     return 'Try asking about a specific topic, formula, term, or example from the lecture.';
   }
 
   const candidates = [];
   for (const sec of handbook.sections || []) {
+    const titleLower = (sec.title || '').toLowerCase();
+    const keyTermsLower = (sec.keyTerms || []).join(' ').toLowerCase();
+    const formulasLower = (sec.formulas || []).join(' ').toLowerCase();
     const blob = [
       sec.title,
       sec.summary,
@@ -280,18 +299,41 @@ export function localAnswerQuestion(question, handbook) {
       ...(sec.formulas || []),
       ...(sec.workedExamples || []).map((e) => `${e.problem} ${(e.steps || []).join(' ')} ${e.answer || ''}`),
       sec.tip || '',
+      keyTermsLower,
     ].join(' ');
     const lower = blob.toLowerCase();
     let score = 0;
+    for (const bg of bigrams) {
+      if (lower.includes(bg)) score += 9;
+      if (keyTermsLower.includes(bg) || formulasLower.includes(bg) || titleLower.includes(bg)) score += 6;
+    }
     for (const tok of qTokens) {
-      if (lower.includes(tok)) score += 2.5;
-      if ((sec.title || '').toLowerCase().includes(tok)) score += 3;
+      const esc = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(`\\b${esc}\\b`, 'i');
+      if (re.test(lower)) score += tok.length === 2 ? 4.5 : 3;
+      if (re.test(titleLower)) score += 3.5;
+      if (re.test(keyTermsLower)) score += 3.5;
+      if (re.test(formulasLower)) score += 2.5;
     }
     if (score > 0) {
+      // Prioritize bullets/formulas directly matching query terms
+      const relevantBullets = (sec.bullets || []).filter((b) =>
+        bigrams.some((bg) => b.toLowerCase().includes(bg)) || qTokens.some((tok) => b.toLowerCase().includes(tok))
+      );
+      const relevantFormulas = (sec.formulas || []).filter((f) =>
+        bigrams.some((bg) => f.toLowerCase().includes(bg)) || qTokens.some((tok) => f.toLowerCase().includes(tok))
+      );
+      const shownLines = [
+        ...relevantBullets.slice(0, 3).map((b) => '• ' + b.replace(/\*\*/g, '')),
+        ...relevantFormulas.slice(0, 2).map((f) => '∑ ' + f),
+      ];
+      if (!shownLines.length) {
+        shownLines.push(...(sec.bullets || []).slice(0, 2).map((b) => '• ' + b.replace(/\*\*/g, '')));
+      }
       candidates.push({
         score,
         source: `Section: ${sec.title} (${sec.timestamp})`,
-        text: `${sec.summary}\n${(sec.bullets || []).slice(0, 3).map((b) => '• ' + b.replace(/\*\*/g, '')).join('\n')}`,
+        text: `${sec.summary}\n${shownLines.join('\n')}`,
       });
     }
   }
@@ -299,10 +341,13 @@ export function localAnswerQuestion(question, handbook) {
   for (const seg of handbook.transcript || []) {
     const lower = (seg.text || '').toLowerCase();
     let score = 0;
+    for (const bg of bigrams) {
+      if (lower.includes(bg)) score += 5;
+    }
     for (const tok of qTokens) {
       if (lower.includes(tok)) score += 1.4;
     }
-    if (score >= 1.4) {
+    if (score >= 2.8) {
       candidates.push({
         score,
         source: `Transcript @ ${formatTime(seg.start)}`,
@@ -312,7 +357,7 @@ export function localAnswerQuestion(question, handbook) {
   }
 
   candidates.sort((a, b) => b.score - a.score);
-  const top = candidates.slice(0, 3);
+  const top = candidates.slice(0, 2);
   if (!top.length) {
     return 'I could not find an exact match in this lecture’s notes or transcript. Try different keywords, or add a free Gemini/Groq API key in AI Settings for deeper reasoning.';
   }
