@@ -10,7 +10,10 @@ import { extractYouTubeId } from './utils.js';
  * Static hosts (Netlify Drop / GitHub Pages) gracefully return static mode.
  */
 export async function probeBackend() {
-  const candidates = ['/api/config', '/.netlify/functions/generate?status=1'];
+  const isLocalHost = /^(localhost|127\.0\.0\.1|\[\:\:1\])$/.test(window.location.hostname);
+  const candidates = isLocalHost
+    ? ['/api/config', '/.netlify/functions/generate?status=1']
+    : ['/.netlify/functions/generate?status=1', '/api/config'];
   for (const url of candidates) {
     try {
       const controller = new AbortController();
@@ -21,7 +24,7 @@ export async function probeBackend() {
       if (res.ok && contentType.includes('application/json')) {
         const data = await res.json();
         return {
-          mode: url.startsWith('/api/') ? 'local-server' : 'netlify-functions',
+          mode: isLocalHost && url.startsWith('/api/') ? 'local-server' : 'netlify-functions',
           transcriptAvailable: true,
           serverAiProviders: Array.isArray(data.providers) ? data.providers : [],
           transcriptApiConfigured: Boolean(data.transcriptApiConfigured),

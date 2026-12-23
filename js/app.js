@@ -12,6 +12,7 @@ import {
   debounce,
   downloadFile,
   escapeHtml,
+  formatInline,
 } from './utils.js';
 import {
   loadSettings,
@@ -117,7 +118,9 @@ async function initBackendProbe() {
     badge.textContent = '● Local Server Active (Best YouTube Auto-Fetch)';
   } else if (state.backend.mode === 'netlify-functions') {
     badge.className = 'status-badge ok';
-    badge.textContent = '● Netlify Serverless Backend Active';
+    badge.textContent = state.backend.serverAiProviders.includes('gemini')
+      ? '● Netlify Serverless Active (Gemini Direct Video AI)'
+      : '● Netlify Serverless Backend Active';
   } else {
     badge.className = 'status-badge warn';
     badge.textContent = '● Static Mode (Paste Transcript / .SRT / .VTT Supported)';
@@ -552,6 +555,29 @@ function handleExportAction(type) {
   }
 }
 
+function formatChatReplyHtml(text) {
+  const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+  const html = [];
+  let inList = false;
+  const closeList = () => {
+    if (inList) { html.push('</ul>'); inList = false; }
+  };
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) { closeList(); continue; }
+    const bulletMatch = line.match(/^(?:[*-]|•)\s+(.*)$/);
+    if (bulletMatch) {
+      if (!inList) { html.push('<ul>'); inList = true; }
+      html.push(`<li>${formatInline(bulletMatch[1])}</li>`);
+    } else {
+      closeList();
+      html.push(`<p>${formatInline(line)}</p>`);
+    }
+  }
+  closeList();
+  return html.join('') || '<p>No reply.</p>';
+}
+
 /* ---------- Assistant Chat ---------- */
 async function handleChatSubmit(e) {
   e.preventDefault();
@@ -574,19 +600,19 @@ async function handleChatSubmit(e) {
 
   const eng = $('engineSelect').value;
   try {
-    if (eng === 'local') {
-      botBubble.textContent = localAnswerQuestion(q, hb);
-    } else {
-      botBubble.textContent = await askAiQuestion({
-        engine: eng,
-        settings: state.settings,
-        backendMode: state.backend.mode,
-        question: q,
-        handbook: hb,
-      });
-    }
+    const replyText =
+      eng === 'local'
+        ? localAnswerQuestion(q, hb)
+        : await askAiQuestion({
+            engine: eng,
+            settings: state.settings,
+            backendMode: state.backend.mode,
+            question: q,
+            handbook: hb,
+          });
+    botBubble.innerHTML = formatChatReplyHtml(replyText);
   } catch (err) {
-    botBubble.textContent = `${err.message}\n\nFallback from local search:\n${localAnswerQuestion(q, hb)}`;
+    botBubble.innerHTML = formatChatReplyHtml(`${err.message}\n\nFallback from local search:\n${localAnswerQuestion(q, hb)}`);
   }
   log.scrollTop = log.scrollHeight;
 }
